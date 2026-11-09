@@ -20,6 +20,14 @@ Given('{string} is connected as {string} and ready for game {string}', async fun
   }
 })
 
+Given('{string} is connected from country {string} subdivision {string} and ready for game {string}', async function (this: World, playerName: string, country: string, subdivision: string, game: string) {
+  const player = await this.createPlayer(playerName, game, { country, subdivision })
+  const event = await player.waitForEvent('ready')
+  if (event == null) {
+    throw new Error(`unable to add player ${playerName} to network`)
+  }
+})
+
 async function areJoinedInALobby (this: World, playerNamesRaw: string, publc: boolean): Promise<void> {
   const playerNames = playerNamesRaw.split(',').map(s => s.trim())
   if (playerNames.length < 2) {
@@ -193,6 +201,20 @@ When('{string} joins or creates a lobby with these settings:', async function (t
   }
   const settings = JSON.parse(settingsBlob)
   await player.network.joinOrCreate(settings)
+})
+
+When('{string} tries to join or create a lobby with these settings:', async function (this: World, playerName: string, settingsBlob: string) {
+  const player = this.players.get(playerName)
+  if (player == null) {
+    throw new Error('no such player')
+  }
+  const settings = JSON.parse(settingsBlob)
+  try {
+    this.lastError.delete(playerName)
+    await player.network.joinOrCreate(settings)
+  } catch (e) {
+    this.lastError.set(playerName, e as Error)
+  }
 })
 
 When('{string} join or create simultaneously with a maximum of {int} players', async function (this: World, playerNamesRaw: string, maxPlayers: number) {

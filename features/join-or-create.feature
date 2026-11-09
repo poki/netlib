@@ -225,3 +225,159 @@ Feature: Players can atomically find or create a public lobby
       }
       """
     Then "blue" receives the network event "lobby" with the argument "0qva9vyurwbbl"
+
+
+  Scenario Outline: Low-latency matchmaking tries the player's region first, then neighbors, and creates a lobby if neither matches
+    Given "blue" is connected from country "<country>" subdivision "<subdivision>" and ready for game "4307bd86-e1df-41b8-b9df-e22afcf084bd"
+    And the "testproxy" backend is running
+    And these peers exist:
+      | peer  | game                                 |
+      | peer0 | 4307bd86-e1df-41b8-b9df-e22afcf084bd |
+    And these lobbies exist:
+      | code   | game                                 | playerCount | public | matchmaking_region |
+      | first  | 4307bd86-e1df-41b8-b9df-e22afcf084bd | 1           | true   | <region1>          |
+      | second | 4307bd86-e1df-41b8-b9df-e22afcf084bd | 1           | true   | <region2>          |
+    And these lobbies exist:
+      | code   | game                                 | playerCount | public |
+      | legacy | 4307bd86-e1df-41b8-b9df-e22afcf084bd | 1           | true   |
+    When "blue" joins or creates a lobby with these settings:
+      """json
+      {
+        "method": "low-latency",
+        "codeFormat": "short"
+      }
+      """
+    Then "blue" receives the network event "lobby" with the argument "<lobby>"
+
+    Examples:
+      | country | subdivision | region1    | region2        | lobby  |
+      | SE      |             | eu-west    | eu-north       | second |
+      | PL      |             | eu-west    | eu-north       | first  |
+      | US      | US-CA       | eu-west    | eu-north       | SHC6   |
+      | US      | CA          | na-east    | na-central     | second |
+      | US      | NY          | eu-west    | na-west        | second |
+      | US      | CA          | eu-west    | na-east        | second |
+      | US      |             | eu-west    | na-west        | second |
+      | CA      |             | eu-west    | na-east        | second |
+      | HK      |             | cn         | asia-southeast | second |
+      | CN      |             | asia-east  | cn             | second |
+      | PK      |             | asia-south | pk             | second |
+      | PK      |             | gulf       | eu-west        | second |
+      | PK      |             | asia-south | asia-southeast | second |
+      | CO      |             | sa-south   | na-east        | second |
+      | MA      |             | eu-west    | eu-north       | first  |
+      | AU      |             | eu-west    | oceania        | second |
+      | AU      |             | na-west    | asia-southeast | second |
+      | NZ      |             | na-west    | asia-east      | second |
+      | ZA      |             | eu-north   | eu-west        | second |
+
+
+  Scenario: A lobby created with default matchmaking keeps its creator's region
+    Given "blue" is connected from country "US" subdivision "US-CA" and ready for game "4307bd86-e1df-41b8-b9df-e22afcf084bd"
+    When "blue" joins or creates a lobby with these settings:
+      """json
+      {
+        "codeFormat": "short",
+        "maxPlayers": 2,
+        "customData": {
+          "mode": "race"
+        }
+      }
+      """
+    Then "blue" receives the network event "lobby" with the argument "SHC6"
+    Given "green" is connected from country "CA" subdivision "BC" and ready for game "4307bd86-e1df-41b8-b9df-e22afcf084bd"
+    When "green" joins or creates a lobby with these settings:
+      """json
+      {
+        "method": "low-latency",
+        "filter": {
+          "mode": "race"
+        }
+      }
+      """
+    Then "green" receives the network event "lobby" with the argument "SHC6"
+
+
+  Scenario: Regional fallback skips a full lobby in the player's region and applies the game filter to neighbors
+    Given the "testproxy" backend is running
+    And "blue" is connected from country "SE" subdivision "" and ready for game "4307bd86-e1df-41b8-b9df-e22afcf084bd"
+    And these peers exist:
+      | peer  | game                                 |
+      | peer0 | 4307bd86-e1df-41b8-b9df-e22afcf084bd |
+    And these lobbies exist:
+      | code      | game                                 | playerCount | public | max_players | matchmaking_region | custom_data     |
+      | full      | 4307bd86-e1df-41b8-b9df-e22afcf084bd | 1           | true   | 1           | eu-north           | {"mode":"race"} |
+      | different | 4307bd86-e1df-41b8-b9df-e22afcf084bd | 1           | true   | 2           | eu-west            | {"mode":"solo"} |
+      | available | 4307bd86-e1df-41b8-b9df-e22afcf084bd | 1           | true   | 2           | eu-east            | {"mode":"race"} |
+    When "blue" joins or creates a lobby with these settings:
+      """json
+      {
+        "method": "low-latency",
+        "filter": {
+          "mode": "race"
+        }
+      }
+      """
+    Then "blue" receives the network event "lobby" with the argument "available"
+
+
+  Scenario Outline: Matchmaking methods control the order and scope of lobby searches
+    Given the "testproxy" backend is running
+    And "blue" is connected from country "<country>" subdivision "" and ready for game "4307bd86-e1df-41b8-b9df-e22afcf084bd"
+    And these peers exist:
+      | peer  | game                                 |
+      | peer0 | 4307bd86-e1df-41b8-b9df-e22afcf084bd |
+    And these lobbies exist:
+      | code     | game                                 | playerCount | public | matchmaking_region | custom_data |
+      | distant  | 4307bd86-e1df-41b8-b9df-e22afcf084bd | 1           | true   | na-west            | {"level":3} |
+      | neighbor | 4307bd86-e1df-41b8-b9df-e22afcf084bd | 1           | true   | eu-east            | {"level":2} |
+      | west     | 4307bd86-e1df-41b8-b9df-e22afcf084bd | 1           | true   | eu-west            | {"level":1} |
+    And these lobbies exist:
+      | code   | game                                 | playerCount | public | custom_data |
+      | legacy | 4307bd86-e1df-41b8-b9df-e22afcf084bd | 1           | true   | {"level":4} |
+    When "blue" joins or creates a lobby with these settings:
+      """json
+      {"filter":{"level":{"$gte":<level>,"$lte":<max>}},<setting>"codeFormat":"short"}
+      """
+    Then "blue" receives the network event "lobby" with the argument "<expected>"
+
+    Examples:
+      | country | setting                        | level | max | expected |
+      | NL      |                                | 1     | 3   | west     |
+      | NL      |                                | 2     | 3   | neighbor |
+      | NL      |                                | 3     | 3   | distant  |
+      | NL      |                                | 4     | 4   | legacy   |
+      | NL      |                                | 5     | 5   | SHC6     |
+      | NL      | "method":"faster-matchmaking", | 1     | 3   | west     |
+      | NL      | "method":"faster-matchmaking", | 2     | 3   | neighbor |
+      | NL      | "method":"faster-matchmaking", | 3     | 3   | distant  |
+      | NL      | "method":"faster-matchmaking", | 4     | 4   | legacy   |
+      | NL      | "method":"faster-matchmaking", | 5     | 5   | SHC6     |
+      | NL      | "method":"low-latency",        | 1     | 3   | west     |
+      | NL      | "method":"low-latency",        | 2     | 3   | neighbor |
+      | NL      | "method":"low-latency",        | 3     | 3   | SHC6     |
+      | NL      | "method":"low-latency",        | 4     | 4   | SHC6     |
+      | XX      | "method":"low-latency",        | 1     | 1   | west     |
+      |         | "method":"low-latency",        | 2     | 3   | neighbor |
+      | XX      | "method":"low-latency",        | 3     | 3   | SHC6     |
+      | AU      | "method":"low-latency",        | 1     | 3   | distant  |
+      | AU      | "method":"low-latency",        | 1     | 2   | SHC6     |
+      | AU      | "method":"faster-matchmaking", | 3     | 3   | distant  |
+
+
+  Scenario Outline: Unsupported matchmaking methods are rejected
+    Given "blue" is connected as "1u8fw4aph5ypt" and ready for game "4307bd86-e1df-41b8-b9df-e22afcf084bd"
+    When "blue" tries to join or create a lobby with these settings:
+      """json
+      {
+        "method": "<method>"
+      }
+      """
+    Then the latest error for "blue" is 'unable to handle packet: invalid matchmaking method "<method>"'
+    And "blue" failed to join the lobby
+
+    Examples:
+      | method               |
+      | invalid              |
+      | region-neighbors     |
+      | region-neighbors-any |

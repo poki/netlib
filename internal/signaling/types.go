@@ -78,6 +78,7 @@ type JoinPacket struct {
 }
 
 type JoinOrCreatePacket struct {
+	Method string `json:"method"`
 	Filter string `json:"filter"`
 
 	RequestID string `json:"rid"`

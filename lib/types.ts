@@ -17,6 +17,8 @@ export interface LobbySettings {
 }
 
 export interface JoinOrCreateSettings extends Omit<LobbySettings, 'public' | 'password'> {
+  // Search nearby regions only, or fall back worldwide. Defaults to 'faster-matchmaking'.
+  method?: 'low-latency' | 'faster-matchmaking'
   filter?: object // MongoDB-style filter on existing lobbies, with the same fields as list().
 }
 
@@ -29,6 +31,7 @@ export interface LobbyListEntry {
   customData?: { [key: string]: any }
   leader?: string
   term: number
+  matchmakingRegion: string
   createdAt: string
   updatedAt: string
 }

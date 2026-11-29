@@ -51,7 +51,7 @@ const network = new Network('<your-game-id>')
 
 3. Create or join a lobby:
 
-For automatic matchmaking, join a random available public lobby or create one atomically:
+For automatic matchmaking, join an available public lobby or create one atomically:
 
 ```javascript
 network.on('ready', async () => {
@@ -59,6 +59,10 @@ network.on('ready', async () => {
   console.log('Joined lobby:', lobby?.code)
 })
 ```
+
+By default, `joinOrCreate()` tries the player’s region, then configured neighbors,
+then falls back worldwide (`method: 'faster-matchmaking'`). Use
+`method: 'low-latency'` to search only the player’s region and neighbors.
 
 Alternatively, create or join a specific lobby:
 ```js

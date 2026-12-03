@@ -3,6 +3,7 @@ package signaling
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -18,6 +19,12 @@ import (
 const DefaultMaxPlayers = 4
 
 var ErrUnknownPacketType = fmt.Errorf("unknown packet type")
+
+// Lobby changes and their notifications must finish even if the sender disconnects.
+// Socket writes and subscriptions still use the connection context.
+func lobbyContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+}
 
 type Peer struct {
 	store stores.Store
@@ -258,6 +265,8 @@ func (p *Peer) HandleHelloPacket(ctx context.Context, packet HelloPacket) error 
 	}
 
 	if hasReconnected {
+		lobbyCtx, cancel := lobbyContext(ctx)
+		defer cancel()
 		for _, lobbyID := range reconnectingLobbies {
 			logger.Debug("peer rejoining lobby", zap.String("game", p.Game), zap.String("peer", p.ID), zap.String("lobby", p.Lobby), zap.String("version", packet.Version))
 			p.Lobby = lobbyID
@@ -268,7 +277,7 @@ func (p *Peer) HandleHelloPacket(ctx context.Context, packet HelloPacket) error 
 			// We just reconnected, and we might be the only peer in the lobby.
 			// So do an election to make sure we then become the leader.
 			// This won't do anything if there's already a leader.
-			changed, err := p.doLeaderElectionAndPublish(ctx)
+			changed, err := p.doLeaderElectionAndPublish(lobbyCtx)
 			if err != nil {
 				return err
 			} else if !changed {
@@ -302,6 +311,9 @@ func (p *Peer) HandleClosePacket(ctx context.Context, packet ClosePacket) error 
 	logger := logging.GetLogger(ctx)
 	go metrics.Record(ctx, "client", "close", p.Game, p.ID, p.Lobby)
 
+	ctx, cancel := lobbyContext(ctx)
+	defer cancel()
+
 	if p.ID != "" {
 		disconnected, err := p.store.MarkPeerAsDisconnected(ctx, p.ID, p.connectionID)
 		if err != nil {
@@ -333,7 +345,11 @@ func (p *Peer) HandleClosePacket(ctx context.Context, packet ClosePacket) error 
 		if err == nil {
 			err := p.store.Publish(ctx, p.Game+p.Lobby, data)
 			if err != nil {
-				logger.Error("failed to publish disconnect packet", zap.Error(err))
+				level := zap.ErrorLevel
+				if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+					level = zap.WarnLevel
+				}
+				logger.Log(level, "failed to publish disconnect packet", zap.Error(err))
 			}
 		}
 
@@ -360,18 +376,21 @@ func (p *Peer) HandleLeaveLobbyPacket(ctx context.Context, packet LeavePacket) e
 		return fmt.Errorf("not in a lobby")
 	}
 
-	err := p.store.LeaveLobby(ctx, p.Game, p.Lobby, p.ID)
+	lobbyCtx, cancel := lobbyContext(ctx)
+	defer cancel()
+
+	err := p.store.LeaveLobby(lobbyCtx, p.Game, p.Lobby, p.ID)
 	if err != nil {
 		return err
 	}
 	disc := DisconnectPacket{Type: "disconnect", ID: p.ID}
 	data, err := json.Marshal(disc)
 	if err == nil {
-		if err := p.store.Publish(ctx, p.Game+p.Lobby, data); err != nil {
+		if err := p.store.Publish(lobbyCtx, p.Game+p.Lobby, data); err != nil {
 			logger.Error("failed to publish disconnect packet", zap.Error(err))
 		}
 	}
-	_, err = p.doLeaderElectionAndPublish(ctx)
+	_, err = p.doLeaderElectionAndPublish(lobbyCtx)
 	if err != nil {
 		return err
 	}
@@ -439,11 +458,14 @@ func (p *Peer) HandleCreatePacket(ctx context.Context, packet CreatePacket) erro
 		maxPlayers = *packet.MaxPlayers
 	}
 
+	lobbyCtx, cancel := lobbyContext(ctx)
+	defer cancel()
+
 	attempts := 0
 	for ; attempts < 20; attempts++ {
 		p.Lobby = util.GenerateLobbyCodeWithFormat(ctx, packet.CodeFormat, attempts)
 
-		err := p.store.CreateLobby(ctx, p.Game, p.Lobby, p.ID, stores.LobbyOptions{
+		err := p.store.CreateLobby(lobbyCtx, p.Game, p.Lobby, p.ID, stores.LobbyOptions{
 			Public:      &packet.Public,
 			CustomData:  &packet.CustomData,
 			CanUpdateBy: &packet.CanUpdateBy,
@@ -497,7 +519,10 @@ func (p *Peer) HandleJoinPacket(ctx context.Context, packet JoinPacket) error {
 		return fmt.Errorf("lobby code too long")
 	}
 
-	existingPeers, err := p.store.JoinLobby(ctx, p.Game, packet.Lobby, p.ID, packet.Password)
+	lobbyCtx, cancel := lobbyContext(ctx)
+	defer cancel()
+
+	existingPeers, err := p.store.JoinLobby(lobbyCtx, p.Game, packet.Lobby, p.ID, packet.Password)
 	if err != nil {
 		switch err {
 		case stores.ErrNotFound:
@@ -514,7 +539,7 @@ func (p *Peer) HandleJoinPacket(ctx context.Context, packet JoinPacket) error {
 		return err
 	}
 
-	return p.finishJoin(ctx, packet.RequestID, packet.Lobby, existingPeers, "joined")
+	return p.finishJoin(ctx, lobbyCtx, packet.RequestID, packet.Lobby, existingPeers, "joined")
 }
 
 func (p *Peer) HandleJoinOrCreatePacket(ctx context.Context, packet JoinOrCreatePacket) error {
@@ -544,7 +569,10 @@ func (p *Peer) HandleJoinOrCreatePacket(ctx context.Context, packet JoinOrCreate
 		return fmt.Errorf("invalid maxPlayers value")
 	}
 
-	lobbyCode, existingPeers, created, err := p.store.JoinOrCreateLobby(ctx, p.Game, p.ID, packet.Filter, packet.CodeFormat, stores.LobbyOptions{
+	lobbyCtx, cancel := lobbyContext(ctx)
+	defer cancel()
+
+	lobbyCode, existingPeers, created, err := p.store.JoinOrCreateLobby(lobbyCtx, p.Game, p.ID, packet.Filter, packet.CodeFormat, stores.LobbyOptions{
 		CustomData:  &packet.CustomData,
 		CanUpdateBy: &packet.CanUpdateBy,
 		MaxPlayers:  &maxPlayers,
@@ -557,15 +585,15 @@ func (p *Peer) HandleJoinOrCreatePacket(ctx context.Context, packet JoinOrCreate
 	if created {
 		action = "created"
 	}
-	return p.finishJoin(ctx, packet.RequestID, lobbyCode, existingPeers, action)
+	return p.finishJoin(ctx, lobbyCtx, packet.RequestID, lobbyCode, existingPeers, action)
 }
 
-func (p *Peer) finishJoin(ctx context.Context, requestID, lobbyCode string, existingPeers []string, action string) error {
+func (p *Peer) finishJoin(ctx, lobbyCtx context.Context, requestID, lobbyCode string, existingPeers []string, action string) error {
 	p.Lobby = lobbyCode
 	p.store.Subscribe(ctx, p.ForwardMessage, p.Game, p.Lobby, p.ID)
 
 	// Lobby might be empty when joining, then you need to become the leader.
-	_, err := p.doLeaderElectionAndPublish(ctx)
+	_, err := p.doLeaderElectionAndPublish(lobbyCtx)
 	if err != nil {
 		return err
 	}
@@ -624,7 +652,10 @@ func (p *Peer) HandleUpdatePacket(ctx context.Context, packet LobbyUpdatePacket)
 		}
 	}
 
-	err := p.store.UpdateLobby(ctx, p.Game, p.Lobby, p.ID, stores.LobbyOptions{
+	lobbyCtx, cancel := lobbyContext(ctx)
+	defer cancel()
+
+	err := p.store.UpdateLobby(lobbyCtx, p.Game, p.Lobby, p.ID, stores.LobbyOptions{
 		Public:      packet.Public,
 		CustomData:  packet.CustomData,
 		CanUpdateBy: packet.CanUpdateBy,
@@ -637,7 +668,7 @@ func (p *Peer) HandleUpdatePacket(ctx context.Context, packet LobbyUpdatePacket)
 		return nil
 	}
 
-	lobbyInfo, err := p.store.GetLobby(ctx, p.Game, p.Lobby)
+	lobbyInfo, err := p.store.GetLobby(lobbyCtx, p.Game, p.Lobby)
 	if err != nil {
 		return err
 	}
@@ -664,7 +695,7 @@ func (p *Peer) HandleUpdatePacket(ctx context.Context, packet LobbyUpdatePacket)
 	if err != nil {
 		return err
 	}
-	return p.store.Publish(ctx, p.Game+p.Lobby, data)
+	return p.store.Publish(lobbyCtx, p.Game+p.Lobby, data)
 }
 
 // doLeaderElectionAndPublish will do a leader election and publish the result if a new leader was elected.

@@ -110,7 +110,7 @@ func Handler(ctx context.Context, store stores.Store, cloudflare *cloudflare.Cre
 
 			if !peer.closedPacketReceived {
 				// At this point ctx has already been cancelled, so we create a new one to use for the disconnect.
-				nctx, cancel := context.WithTimeout(logging.WithLogger(context.Background(), logger), time.Second*10)
+				nctx, cancel := lobbyContext(ctx)
 				defer cancel()
 				manager.Disconnected(nctx, peer)
 			}

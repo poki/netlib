@@ -1,3 +1,8 @@
+/*
+
+This migration isn't needed anymore as all functionality has been retired.
+Disabling this migration means we don't require pgvector anymore.
+
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -78,3 +83,4 @@ FROM per_peer_estimate;
 $$;
 
 COMMIT;
+*/

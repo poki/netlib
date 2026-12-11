@@ -692,17 +692,21 @@ func (s *PostgresStore) ClaimTimedOutPeers(ctx context.Context, threshold time.D
 		return nil, nil
 	}
 
-	// Lock each affected lobby once, retaining its old membership for notifications.
-	// Array overlap uses lobbies_peers; ANY(peers) cannot use that GIN index.
+	// Scan the small set of occupied lobbies before testing for expired peers.
+	// Recheck membership on the row we lock in case it changed since that scan.
 	rows, err = tx.Query(ctx, `
-		WITH affected AS MATERIALIZED (
+		WITH occupied AS MATERIALIZED (
 			SELECT game, code, peers FROM lobbies
-			WHERE peers && $1::varchar(20)[]
-			ORDER BY game, code
-			FOR UPDATE
+			WHERE cardinality(peers) > 0
+		), affected AS MATERIALIZED (
+			SELECT l.game, l.code, l.peers FROM occupied o
+			JOIN lobbies l USING (game, code)
+			WHERE o.peers && $1::varchar(20)[] AND l.peers && $1::varchar(20)[]
+			ORDER BY l.game, l.code
+			FOR UPDATE OF l
 		)
 		UPDATE lobbies l
-		SET peers = ARRAY(SELECT p FROM unnest(l.peers) AS p WHERE p <> ALL($1::varchar(20)[])),
+		SET peers = ARRAY(SELECT p FROM unnest(a.peers) AS p WHERE p <> ALL($1::varchar(20)[])),
 			updated_at = $2
 		FROM affected a
 		WHERE l.game = a.game AND l.code = a.code

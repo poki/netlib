@@ -617,11 +617,11 @@ func (s *PostgresStore) MarkPeerAsReconnected(ctx context.Context, peerID, secre
 
 	var lobbies []string
 	rows, err := s.DB.Query(ctx, `
-		SELECT
-			code
+		SELECT code
 		FROM lobbies
-		WHERE peers @> ARRAY[$1]::varchar[]
-		  AND game = $2
+		WHERE game = $2
+		AND cardinality(peers) > 0
+		AND $1 = ANY(peers)
 	`, peerID, gameID)
 	if err != nil {
 		return false, nil, err

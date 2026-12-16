@@ -6,6 +6,11 @@ CREATE EXTENSION IF NOT EXISTS earthdistance;
 ALTER TABLE "peers"
     ADD COLUMN IF NOT EXISTS "geo" earth;
 
+/*
+
+This migration isn't needed anymore as all functionality has been retired.
+Disabling this migration means we don't require pgvector anymore.
+
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'vector') THEN
@@ -68,5 +73,6 @@ $fn$;
     END IF;
 END
 $$;
+*/
 
 COMMIT;

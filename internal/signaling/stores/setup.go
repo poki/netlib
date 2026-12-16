@@ -53,8 +53,8 @@ func FromEnv(ctx context.Context) (Store, chan struct{}, error) {
 			return nil, nil, err
 		}
 		resource, err := pool.RunWithOptions(&dockertest.RunOptions{
-			Repository: "pgvector/pgvector",
-			Tag:        "pg15",
+			Repository: "postgres",
+			Tag:        "18.6-alpine",
 			Env: []string{
 				"POSTGRES_PASSWORD=test",
 				"POSTGRES_USER=test",

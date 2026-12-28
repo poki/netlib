@@ -997,43 +997,6 @@
     "@parcel/utils" "2.16.4"
     nullthrows "^1.1.1"
 
-"@roamhq/wrtc-darwin-arm64@0.10.0":
-  version "0.10.0"
-  resolved "https://registry.yarnpkg.com/@roamhq/wrtc-darwin-arm64/-/wrtc-darwin-arm64-0.10.0.tgz#8fd9b6eb1c7189fa4f69becef7125d56c82398e4"
-  integrity sha512-vFdi79jWuPHcnUcnuOjTvyKtmY/RI2xRQo9Y6RsIjIlYePN/7LTy00c+Ivrz4prYAPbp0oHscl7PDV64VUqGTQ==
-
-"@roamhq/wrtc-darwin-x64@0.10.0":
-  version "0.10.0"
-  resolved "https://registry.yarnpkg.com/@roamhq/wrtc-darwin-x64/-/wrtc-darwin-x64-0.10.0.tgz#c860caa6997552b7d7218635f9b587e6e3900f68"
-  integrity sha512-H6852g2xYCuaR+/TrthpdMafs4bMfAUEpvRDhsIguzrK7Dz+MKpNI8MkwdqJN8W65J+7w7k+YqXIkTHe7Fz/cg==
-
-"@roamhq/wrtc-linux-arm64@0.10.0":
-  version "0.10.0"
-  resolved "https://registry.yarnpkg.com/@roamhq/wrtc-linux-arm64/-/wrtc-linux-arm64-0.10.0.tgz#088f411f1d33decf530d419e4f9dab997bcc3f18"
-  integrity sha512-fEuJbNjprxQG6QlFd2iqBW9x028RDSho6izVg7gyt8irdPiXWOxzOxNnYMs/B2fohBTd1wD4Qxfivl07/dCR8A==
-
-"@roamhq/wrtc-linux-x64@0.10.0":
-  version "0.10.0"
-  resolved "https://registry.yarnpkg.com/@roamhq/wrtc-linux-x64/-/wrtc-linux-x64-0.10.0.tgz#709d91ee73b66c24825498a3c39fa18fc03dc0b0"
-  integrity sha512-H32lK2eFg3sVb/9nkHIX5HIisxFoS82Gpesuea+zqAyRpRzSd5NpFXx28bVy9wQyRrNtj8k0bTUgEzWRzSbYCA==
-
-"@roamhq/wrtc-win32-x64@0.10.0":
-  version "0.10.0"
-  resolved "https://registry.yarnpkg.com/@roamhq/wrtc-win32-x64/-/wrtc-win32-x64-0.10.0.tgz#ecc0f3dde8ecc8ed20263a315d385fea51af309f"
-  integrity sha512-wEVXMvLrBizdLyrd+Zc7zb7zpwUuHUBXwrdIvI69e3i/AA8YsVYI2xo/sxk6GoQ+o8a14ONc4SStDS35TCjg+w==
-
-"@roamhq/wrtc@^0.10.0":
-  version "0.10.0"
-  resolved "https://registry.yarnpkg.com/@roamhq/wrtc/-/wrtc-0.10.0.tgz#eecdfdad778e75b42c5e9f66584872c7dff4155f"
-  integrity sha512-yFqQQ0EV1ZUHaphh3tmjoxPi2wzhW2vjmzoAVNRRLUjXYd2e1nvwi9TKfE2w4WNvNws/hBkouvOt23Xo9FkXkQ==
-  optionalDependencies:
-    "@roamhq/wrtc-darwin-arm64" "0.10.0"
-    "@roamhq/wrtc-darwin-x64" "0.10.0"
-    "@roamhq/wrtc-linux-arm64" "0.10.0"
-    "@roamhq/wrtc-linux-x64" "0.10.0"
-    "@roamhq/wrtc-win32-x64" "0.10.0"
-    domexception "^4.0.0"
-
 "@swc/core-darwin-arm64@1.11.24":
   version "1.11.24"
   resolved "https://registry.yarnpkg.com/@swc/core-darwin-arm64/-/core-darwin-arm64-1.11.24.tgz#c9fcc9c4bad0511fed26210449556d2b33fb2d9a"
@@ -1275,6 +1238,62 @@
   version "1.2.0"
   resolved "https://registry.yarnpkg.com/@ungap/structured-clone/-/structured-clone-1.2.0.tgz#756641adb587851b5ccb3e095daf27ae581c8406"
   integrity sha512-zuVdFrMJiuCDQUMCzQaD6KL28MjnqqN8XnAqiEq9PNm/hCPTSGfrXCOfwj1ow4LFb/tNymJPwsNbVePc1xFqrQ==
+
+"@webrtc-node/webrtc-darwin-arm64@1.0.3":
+  version "1.0.3"
+  resolved "https://registry.npmjs.org/@webrtc-node/webrtc-darwin-arm64/-/webrtc-darwin-arm64-1.0.3.tgz#c1d346d98e9a4e1e7d8a7d7ab614003665f575dc"
+  integrity sha512-zM3F/km9a2W/gRNyWJ2QUBlhb5g347EjTjujqLOx9IOLhXv0NqWpotJKvlpZkKc0N6c7NT2og+dREF/1oWRJdA==
+
+"@webrtc-node/webrtc-darwin-x64@1.0.3":
+  version "1.0.3"
+  resolved "https://registry.npmjs.org/@webrtc-node/webrtc-darwin-x64/-/webrtc-darwin-x64-1.0.3.tgz#4e442e4853ca4d848336e607b054105478530f56"
+  integrity sha512-F6x4ETjqd0U/UB9UsdLzNl1IvDjeq8Kt0AYAuC8RcJ6NO8nbTXPHvzzytxyPlibc0OQm4GPqZQykqVPvTJt2Jg==
+
+"@webrtc-node/webrtc-linux-arm64-glibc@1.0.3":
+  version "1.0.3"
+  resolved "https://registry.npmjs.org/@webrtc-node/webrtc-linux-arm64-glibc/-/webrtc-linux-arm64-glibc-1.0.3.tgz#11237b65833e941659dd60e2df2a01e0213a2db9"
+  integrity sha512-Vik8VY8wl5IrklddPyjgxpMGACI0xiixuqS/V6Nu42DuwJYjuzQAdXe1wIrdKKD3mSDQ0Vjse5W/vIPYSO4Aqg==
+
+"@webrtc-node/webrtc-linux-arm64-musl@1.0.3":
+  version "1.0.3"
+  resolved "https://registry.npmjs.org/@webrtc-node/webrtc-linux-arm64-musl/-/webrtc-linux-arm64-musl-1.0.3.tgz#f03b79b87f4095df19aa41ab71cb9fd79861760f"
+  integrity sha512-VLBn3bzRHb4O0i10MBNox2BBtu/4KxcgMpyhIxlZIgr1ZBQ1CFMhf/Q3+gHH8kATGIblOiqFX+xZvCuFdki0Og==
+
+"@webrtc-node/webrtc-linux-x64-glibc@1.0.3":
+  version "1.0.3"
+  resolved "https://registry.npmjs.org/@webrtc-node/webrtc-linux-x64-glibc/-/webrtc-linux-x64-glibc-1.0.3.tgz#4b9554d5f4e56f904c96a87c8d8d0e729f67b1e7"
+  integrity sha512-HXg8zeY2xhxjsbH1AX9BsGnBcCgLtWddxwApOYZnlQ+/uX1bwoI8poaLO2WHfxjQd65fLUfXN6gWp6oXNOFwAg==
+
+"@webrtc-node/webrtc-linux-x64-musl@1.0.3":
+  version "1.0.3"
+  resolved "https://registry.npmjs.org/@webrtc-node/webrtc-linux-x64-musl/-/webrtc-linux-x64-musl-1.0.3.tgz#214c9a0b827e98961c726a8c908f28020a34c727"
+  integrity sha512-0yfU2h+9NZ2HXpvzJRdy6kuAagkSz02zl9FUXs5YwECo//eZ3KKTXE9R5ADlru58+ydU3u1/xDXYfcy+V05s/w==
+
+"@webrtc-node/webrtc-win32-arm64@1.0.3":
+  version "1.0.3"
+  resolved "https://registry.npmjs.org/@webrtc-node/webrtc-win32-arm64/-/webrtc-win32-arm64-1.0.3.tgz#d32b43bd7584edacb39064e81a4e23a0b8a868c1"
+  integrity sha512-SK9KPVZ6LT0rhCIMLFhY1cV+I9D1AfT21KE9WX4q2j9esX7hzrSao/XLrr00OqrrBk0wZaQUHSd4ZkQmmCMtaA==
+
+"@webrtc-node/webrtc-win32-x64@1.0.3":
+  version "1.0.3"
+  resolved "https://registry.npmjs.org/@webrtc-node/webrtc-win32-x64/-/webrtc-win32-x64-1.0.3.tgz#1e57975e89f1d4645a97189cc5bcaadf15029739"
+  integrity sha512-4qJSU1moQucEXs7mu2c7ltsvC4q60r0uJ4fdr87z/VLk9Z0kkFZhvrSVP7+bc+2fbGpHy+qk4XkFhuMg/H4AoA==
+
+"@webrtc-node/webrtc@^1.0.3":
+  version "1.0.3"
+  resolved "https://registry.npmjs.org/@webrtc-node/webrtc/-/webrtc-1.0.3.tgz#d1249ed56ad69f7ff616db3658e6690a234e3e32"
+  integrity sha512-sksbvPT7oMK+ayD9VEA4LdTNxqskwiGYdwrULHHP0sPGiqaiWRzkVxqzz1XE4kJ3ROm5/zYUjSV6RraeKTihsw==
+  dependencies:
+    detect-libc "^2.1.2"
+  optionalDependencies:
+    "@webrtc-node/webrtc-darwin-arm64" "1.0.3"
+    "@webrtc-node/webrtc-darwin-x64" "1.0.3"
+    "@webrtc-node/webrtc-linux-arm64-glibc" "1.0.3"
+    "@webrtc-node/webrtc-linux-arm64-musl" "1.0.3"
+    "@webrtc-node/webrtc-linux-x64-glibc" "1.0.3"
+    "@webrtc-node/webrtc-linux-x64-musl" "1.0.3"
+    "@webrtc-node/webrtc-win32-arm64" "1.0.3"
+    "@webrtc-node/webrtc-win32-x64" "1.0.3"
 
 acorn-jsx@^5.3.2:
   version "5.3.2"
@@ -1736,6 +1755,11 @@ detect-libc@^2.0.3:
   resolved "https://registry.yarnpkg.com/detect-libc/-/detect-libc-2.0.4.tgz#f04715b8ba815e53b4d8109655b6508a6865a7e8"
   integrity sha512-3UDv+G9CsCKO1WKMGw9fwq/SWJYbI0c5Y7LU1AXYoDdbhE2AHQ6N6Nb34sG8Fj7T5APy8qXDCKuuIHd1BR0tVA==
 
+detect-libc@^2.1.2:
+  version "2.1.2"
+  resolved "https://registry.npmjs.org/detect-libc/-/detect-libc-2.1.2.tgz#689c5dcdc1900ef5583a4cb9f6d7b473742074ad"
+  integrity sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==
+
 diff@^4.0.1:
   version "4.0.2"
   resolved "https://registry.yarnpkg.com/diff/-/diff-4.0.2.tgz#60f3aecb89d5fae520c11aa19efc2bb982aade7d"
@@ -1761,13 +1785,6 @@ doctrine@^3.0.0:
   integrity sha512-yS+Q5i3hBf7GBkd4KG8a7eBNNWNGLTaEwwYWUijIYM7zrlYDM0BFXHjjPWlWZ1Rg7UaddZeIDmi9jF3HmqiQ2w==
   dependencies:
     esutils "^2.0.2"
-
-domexception@^4.0.0:
-  version "4.0.0"
-  resolved "https://registry.yarnpkg.com/domexception/-/domexception-4.0.0.tgz#4ad1be56ccadc86fc76d033353999a8037d03673"
-  integrity sha512-A2is4PLG+eeSfoTMA95/s4pvAoSo2mKtiM5jlHkAVewmiO8ISFTFKZjH7UAM1Atli/OT/7JHOrJRJiMKUZKYBw==
-  dependencies:
-    webidl-conversions "^7.0.0"
 
 dotenv-expand@^11.0.7:
   version "11.0.7"
@@ -4345,11 +4362,6 @@ webidl-conversions@^3.0.0:
   version "3.0.1"
   resolved "https://registry.yarnpkg.com/webidl-conversions/-/webidl-conversions-3.0.1.tgz#24534275e2a7bc6be7bc86611cc16ae0a5654871"
   integrity sha512-2JAn3z8AR6rjK8Sm8orRC0h/bcl/DqL7tRPdGZ4I1CjdF+EaMLmYxBHyXuKL849eucPFhvBoxMsflfOb8kxaeQ==
-
-webidl-conversions@^7.0.0:
-  version "7.0.0"
-  resolved "https://registry.yarnpkg.com/webidl-conversions/-/webidl-conversions-7.0.0.tgz#256b4e1882be7debbf01d05f0aa2039778ea080a"
-  integrity sha512-VwddBukDzu71offAQR975unBIGqfKZpM+8ZX6ySk8nYhVoo5CYaZyzt3YBvYtRtO+aoGlqxPg/B87NGVZ/fu6g==
 
 whatwg-url@^5.0.0:
   version "5.0.0"

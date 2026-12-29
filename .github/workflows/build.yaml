@@ -38,24 +38,29 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      PUSH_IMAGE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     steps:
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v4
     - name: GCP auth
+      if: env.PUSH_IMAGE == 'true'
       uses: google-github-actions/auth@v3
       with:
         credentials_json: '${{ secrets.GCP_CREDENTIALS }}'
     - name: 'Set up Cloud SDK'
+      if: env.PUSH_IMAGE == 'true'
       uses: google-github-actions/setup-gcloud@v3
       with:
         skip_install: true
     - name: Configure docker for GCP
+      if: env.PUSH_IMAGE == 'true'
       run: gcloud auth configure-docker europe-docker.pkg.dev
-    - name: Build and push
+    - name: Build Docker image
       uses: docker/build-push-action@v7.4.0
       with:
-        push: true
-        tags: europe-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/netlib/signaling:${{ github.sha }}
+        push: ${{ env.PUSH_IMAGE == 'true' }}
+        tags: ${{ env.PUSH_IMAGE == 'true' && format('europe-docker.pkg.dev/{0}/netlib/signaling:{1}', vars.GCP_PROJECT_ID, github.sha) || '' }}
         cache-from: type=gha
         cache-to: type=gha,mode=max
   deploy:
@@ -65,7 +70,7 @@ jobs:
     - test
     - golangci-lint
     timeout-minutes: 30
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
     - uses: actions/checkout@v7
     - name: GCP auth

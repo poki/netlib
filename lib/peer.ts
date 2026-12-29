@@ -40,7 +40,7 @@ export default class Peer {
 
     this.conn = new RTCPeerConnection(config)
     this.conn.addEventListener('icecandidate', e => {
-      if (e.candidate == null || e.candidate.candidate === '') return
+      if (e.candidate == null) return
       void this.sendCandidate(e.candidate).catch(e => {
         this.network._onSignalingError(new SignalingError('unknown-error', String(e)))
       })

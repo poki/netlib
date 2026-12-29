@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -35,8 +36,7 @@ func main() {
 		logger.Fatal("failed to ping db", zap.Error(err), zap.String("url", os.Getenv("DATABASE_URL")))
 	}
 
-	connections := make(map[string]net.Conn)
-	interrupts := make(map[string]bool)
+	var interrupts sync.Map
 	http.HandleFunc("/create", func(w http.ResponseWriter, r *http.Request) {
 		id := r.FormValue("id")
 		port := r.FormValue("port")
@@ -52,7 +52,6 @@ func main() {
 		if err != nil {
 			panic(err)
 		}
-		connections[id] = conn
 		_, lport, _ := net.SplitHostPort(conn.LocalAddr().String())
 		w.Write([]byte(lport)) //nolint:errcheck
 		go func() {
@@ -71,7 +70,7 @@ func main() {
 				if addr.Port == remote.Port {
 					recipient = raddr
 				}
-				if yes := interrupts[id]; yes {
+				if _, interrupted := interrupts.Load(id); interrupted {
 					continue
 				}
 				_, err = conn.WriteToUDP(buffer[:n], recipient)
@@ -83,19 +82,11 @@ func main() {
 	})
 	http.HandleFunc("/interrupt", func(w http.ResponseWriter, r *http.Request) {
 		id := r.FormValue("id")
-		interrupts[id] = true
+		interrupts.Store(id, true)
 	})
 	http.HandleFunc("/uninterrupt", func(w http.ResponseWriter, r *http.Request) {
 		id := r.FormValue("id")
-		interrupts[id] = false
-	})
-	http.HandleFunc("/close", func(w http.ResponseWriter, r *http.Request) {
-		id := r.FormValue("id")
-		conn, ok := connections[id]
-		if ok {
-			conn.Close() // nolint:errcheck
-			delete(connections, id)
-		}
+		interrupts.Delete(id)
 	})
 	http.HandleFunc("/sql", func(w http.ResponseWriter, r *http.Request) {
 		sql, err := io.ReadAll(r.Body)

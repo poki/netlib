@@ -139,6 +139,7 @@ Feature: customData on lobbies can be used for filtering and extra information
         }
       }
       """
+    And "blue" receives the network event "signalingerror" with the argument "[server-error: unable to update lobby: not allowed: lobby updates are disabled]"
 
 
   Scenario: Other players can update the lobby if canUpdateBy is 'anyone'

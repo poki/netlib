@@ -2,7 +2,6 @@ Feature: Players can create and connect a network of players
 
   Background:
     Given the "signaling" backend is running
-    And the "testproxy" backend is running
 
 
   Scenario: Connections are reconnected before rtc is disconnected

@@ -31,8 +31,6 @@ export default class Peer {
   private readonly checkStateInterval: ReturnType<typeof setInterval>
   private readonly channels: { [name: string]: RTCDataChannel }
 
-  private readonly testSessionWrapper?: (desc: RTCSessionDescription, config: PeerConfiguration, selfID: string, otherID: string) => Promise<void>
-
   /**
    * @internal
    */
@@ -40,24 +38,18 @@ export default class Peer {
     this.channels = {}
     this.network.log('creating peer')
 
-    this.testSessionWrapper = undefined
-
     this.conn = new RTCPeerConnection(config)
-    if (config.testproxyURL === undefined) { // we dont push candidates in a test setup
-      this.conn.addEventListener('icecandidate', e => {
-        const candidate = e.candidate
-        if (candidate !== null) {
-          signaling.send({
-            type: 'candidate',
-            source: this.network.id,
-            recipient: this.id,
-            candidate
-          })
-        }
-      })
-    } else {
-      this.testSessionWrapper = wrapSessionDescription
-    }
+    this.conn.addEventListener('icecandidate', e => {
+      const candidate = e.candidate
+      if (candidate !== null) {
+        signaling.send({
+          type: 'candidate',
+          source: this.network.id,
+          recipient: this.id,
+          candidate
+        })
+      }
+    })
     this.conn.addEventListener('negotiationneeded', () => {
       this.politenessTimeout = setTimeout(() => {
         void this.handleNegotiationNeeded()
@@ -198,16 +190,9 @@ export default class Peer {
         return
       }
       this.makingOffer = true
-      if (process.env.NODE_ENV === 'test') {
-        // Running tests with node and the wrtc package causes the
-        // setLocalDescription to fail with undefined as argment.
-        await this.conn.setLocalDescription(await this.conn.createOffer())
-      } else {
-        await this.conn.setLocalDescription()
-      }
+      await this.conn.setLocalDescription()
       const description = this.conn.localDescription
       if (description != null) {
-        await this.testSessionWrapper?.(description, this.config, this.network.id, this.id)
         this.signaling.send({
           type: 'description',
           source: this.network.id,
@@ -290,14 +275,9 @@ export default class Peer {
           }
           await this.drainPendingCandidates()
           if (description.type === 'offer') {
-            if (process.env.NODE_ENV === 'test') {
-              await this.conn.setLocalDescription(await this.conn.createAnswer())
-            } else {
-              await this.conn.setLocalDescription()
-            }
+            await this.conn.setLocalDescription()
             const description = this.conn.localDescription
             if (description != null) {
-              await this.testSessionWrapper?.(description, this.config, this.network.id, this.id)
               this.signaling.send({
                 type: 'description',
                 source: this.network.id,
@@ -328,29 +308,4 @@ export default class Peer {
   toString (): string {
     return `[Peer: ${this.id}]`
   }
-}
-
-async function wrapSessionDescription (desc: RTCSessionDescription, config: PeerConfiguration, selfID: string, otherID: string): Promise<void> {
-  if (config.testproxyURL === undefined) {
-    return
-  }
-
-  let lines = desc.sdp.split('\r\n')
-  lines = lines.filter(l => {
-    return !l.startsWith('a=candidate') || (l.includes('127.0.0.1') && l.includes('udp'))
-  })
-
-  for (let i = 0; i < lines.length; i++) {
-    const l = lines[i]
-    if (l.startsWith('a=candidate') && l.includes('127.0.0.1')) {
-      const orignalPort = l.split('127.0.0.1 ').pop()?.split(' ')[0] // find port
-      if (orignalPort != null) {
-        const resp = await fetch(`${config.testproxyURL}/create?id=${selfID + otherID}&port=${orignalPort}`)
-        const substitudePort = await resp.text()
-        lines[i] = l.replaceAll(` ${orignalPort} `, ` ${substitudePort} `)
-      }
-    }
-  }
-
-  ;(desc as any).sdp = lines.join('\r\n')
 }

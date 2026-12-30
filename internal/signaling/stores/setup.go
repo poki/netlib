@@ -7,14 +7,13 @@ import (
 	"net"
 	"os"
 	"strings"
+	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/koenbollen/logging"
 	"github.com/ory/dockertest/v3"
 	"github.com/ory/dockertest/v3/docker"
 	"github.com/poki/netlib/migrations"
-	"go.uber.org/zap"
 )
 
 func getConfig(url string) (*pgxpool.Config, error) {
@@ -27,9 +26,7 @@ func getConfig(url string) (*pgxpool.Config, error) {
 }
 
 func FromEnv(ctx context.Context) (Store, chan struct{}, error) {
-	logger := logging.GetLogger(ctx)
-
-	if url, ok := os.LookupEnv("DATABASE_URL"); ok {
+	if url, ok := os.LookupEnv("DATABASE_URL"); ok && !testing.Testing() {
 		cfg, err := getConfig(url)
 		if err != nil {
 			return nil, nil, err
@@ -47,7 +44,7 @@ func FromEnv(ctx context.Context) (Store, chan struct{}, error) {
 		}
 		return store, nil, nil
 
-	} else if os.Getenv("ENV") == "local" || os.Getenv("ENV") == "test" {
+	} else if os.Getenv("ENV") == "local" || testing.Testing() {
 		pool, err := dockertest.NewPool("")
 		if err != nil {
 			return nil, nil, err
@@ -76,7 +73,7 @@ func FromEnv(ctx context.Context) (Store, chan struct{}, error) {
 			pool.Purge(resource) // nolint:errcheck
 			close(flushed)
 		}()
-		if os.Getenv("ENV") == "test" {
+		if testing.Testing() {
 			// Automatically expire the container after 120 seconds in tests.
 			if err := resource.Expire(120); err != nil {
 				return nil, nil, err
@@ -94,34 +91,34 @@ func FromEnv(ctx context.Context) (Store, chan struct{}, error) {
 
 		databaseUrl := fmt.Sprintf("postgres://test:test@%s/test?sslmode=disable", hostPort)
 
-		// This log message is used by the test suite to pass the database URL to the testproxy.
-		logger.Info("using database", zap.String("url", databaseUrl))
-
 		cfg, err := getConfig(databaseUrl)
 		if err != nil {
 			return nil, nil, err
 		}
 
-		var db *pgxpool.Pool
+		db, err := pgxpool.NewWithConfig(ctx, cfg)
+		if err != nil {
+			return nil, nil, err
+		}
+
 		pool.MaxWait = 120 * time.Second
 		if err = pool.Retry(func() error {
-			ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+			pingCtx, cancel := context.WithTimeout(ctx, 12*time.Second)
 			defer cancel()
-			db, err = pgxpool.NewWithConfig(ctx, cfg)
-			if err != nil {
-				return err
-			}
-			return db.Ping(ctx)
+			return db.Ping(pingCtx)
 		}); err != nil {
+			db.Close()
 			return nil, nil, err
 		}
 
 		if err := migrations.Up(db.Config().ConnConfig); err != nil {
+			db.Close()
 			return nil, nil, fmt.Errorf("failed to migrate: %w", err)
 		}
 
 		store, err := NewPostgresStore(ctx, db)
 		if err != nil {
+			db.Close()
 			return nil, nil, err
 		}
 		return store, flushed, nil

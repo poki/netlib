@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"hash/fnv"
 	"math/rand"
-	"os"
 	"regexp"
 	"slices"
 	"sort"
@@ -23,8 +22,6 @@ import (
 	"go.uber.org/zap"
 	"golang.org/x/crypto/bcrypt"
 )
-
-var isTestEnv = os.Getenv("ENV") == "test"
 
 var topicRegexp = regexp.MustCompile(`^[a-zA-Z0-9\-]{1,76}$`)
 
@@ -74,11 +71,12 @@ func (s *PostgresStore) listen(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("failed to acquire connection: %w", err)
 	}
+	defer conn.Release()
+
 	_, err = conn.Exec(ctx, "LISTEN lobbies")
 	if err != nil {
 		return fmt.Errorf("failed to LISTEN to lobbies: %w", err)
 	}
-	defer conn.Release()
 
 	for {
 		n, err := conn.Conn().WaitForNotification(ctx)
@@ -812,19 +810,9 @@ func (s *PostgresStore) DoLeaderElection(ctx context.Context, gameID, lobbyCode 
 		return nil, nil
 	}
 
-	if isTestEnv {
-		// In tests we want to have a deterministic leader.
-		sort.Strings(connectedPeers)
-	} else {
-		// Randomize the order of connected peers to avoid always picking the same leader.
-		rand.Shuffle(len(connectedPeers), func(i, j int) {
-			connectedPeers[i], connectedPeers[j] = connectedPeers[j], connectedPeers[i]
-		})
-	}
-
 	newLeader := ""
 	if len(connectedPeers) > 0 {
-		newLeader = connectedPeers[0]
+		newLeader = connectedPeers[rand.Intn(len(connectedPeers))]
 	}
 
 	newTerm := currentTerm + 1
@@ -886,6 +874,8 @@ func (s *PostgresStore) UpdateLobby(ctx context.Context, game, lobbyCode, peerID
 		if leader != peerID {
 			return errors.New("not allowed: peer is not the leader")
 		}
+	case CanUpdateByNone:
+		return errors.New("not allowed: lobby updates are disabled")
 	default:
 		return fmt.Errorf("invalid can_update_by value: %q", currentCanUpdateBy)
 	}

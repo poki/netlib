@@ -66,7 +66,6 @@ Feature: Players can atomically find or create a public lobby
 
 
   Scenario: Join-or-create filters existing lobbies by custom data
-    Given the "testproxy" backend is running
     Given "blue" is connected as "1u8fw4aph5ypt" and ready for game "4307bd86-e1df-41b8-b9df-e22afcf084bd"
     And these peers exist:
       | peer  | game                                 |
@@ -102,7 +101,6 @@ Feature: Players can atomically find or create a public lobby
 
 
   Scenario: Join-or-create creates a lobby when no custom data matches
-    Given the "testproxy" backend is running
     Given "blue" is connected as "1u8fw4aph5ypt" and ready for game "4307bd86-e1df-41b8-b9df-e22afcf084bd"
     And these peers exist:
       | peer  | game                                 |
@@ -136,7 +134,6 @@ Feature: Players can atomically find or create a public lobby
 
 
   Scenario Outline: Join-or-create uses the same lobby fields as list
-    Given the "testproxy" backend is running
     Given "blue" is connected as "1u8fw4aph5ypt" and ready for game "4307bd86-e1df-41b8-b9df-e22afcf084bd"
     And these peers exist:
       | peer  | game                                 |
@@ -162,8 +159,7 @@ Feature: Players can atomically find or create a public lobby
 
 
   Scenario Outline: Join-or-create skips lobbies without a live member
-    Given the "testproxy" backend is running
-    And "blue" is connected as "1u8fw4aph5ypt" and ready for game "4307bd86-e1df-41b8-b9df-e22afcf084bd"
+    Given "blue" is connected as "1u8fw4aph5ypt" and ready for game "4307bd86-e1df-41b8-b9df-e22afcf084bd"
     And these peers exist:
       | peer         | game                                 | disconnected | last_seen            |
       | disconnected | 4307bd86-e1df-41b8-b9df-e22afcf084bd | true         | now                  |
@@ -202,8 +198,7 @@ Feature: Players can atomically find or create a public lobby
 
 
   Scenario: Join-or-create can reuse an old lobby with a live member
-    Given the "testproxy" backend is running
-    And "blue" is connected as "1u8fw4aph5ypt" and ready for game "4307bd86-e1df-41b8-b9df-e22afcf084bd"
+    Given "blue" is connected as "1u8fw4aph5ypt" and ready for game "4307bd86-e1df-41b8-b9df-e22afcf084bd"
     And these peers exist:
       | peer | game                                 |
       | live | 4307bd86-e1df-41b8-b9df-e22afcf084bd |

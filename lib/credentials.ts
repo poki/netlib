@@ -16,14 +16,6 @@ export default class Credentials {
   async fillCredentials (config: PeerConfiguration): Promise<RTCConfiguration> {
     const cloned = JSON.parse(JSON.stringify(config)) as PeerConfiguration
 
-    if (process.env.NODE_ENV === 'test') {
-      return cloned
-    }
-
-    if (config.testproxyURL !== undefined) {
-      return cloned
-    }
-
     const hasPokiTurn = cloned.iceServers?.some(s => s.urls === PokiTurnMatch || s.urls.includes(PokiTurnMatch)) ?? false
     if (!hasPokiTurn || cloned.iceServers === undefined) {
       return cloned

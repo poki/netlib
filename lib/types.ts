@@ -1,10 +1,4 @@
-
-export interface PeerConfiguration extends RTCConfiguration {
-  /**
-   * @internal
-   */
-  testproxyURL?: string
-}
+export type PeerConfiguration = RTCConfiguration
 
 export interface LobbySettings {
   codeFormat?: 'default' | 'short'

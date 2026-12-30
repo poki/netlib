@@ -2,7 +2,6 @@ Feature: Player Counts
 
   Background:
     Given the "signaling" backend is running
-    And the "testproxy" backend is running
     And "green" is connected as "1u8fw4aph5ypt" and ready for game "f666036d-d9e1-4d70-b0c3-4a68b24a9884"
 
   Scenario: Count yourself before joining a lobby

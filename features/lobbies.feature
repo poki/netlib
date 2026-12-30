@@ -2,7 +2,6 @@ Feature: Lobby Discovery
 
   Background:
     Given the "signaling" backend is running
-    And the "testproxy" backend is running
 
   Scenario: List empty lobby set
     Given "green" is connected as "1u8fw4aph5ypt" and ready for game "f666036d-d9e1-4d70-b0c3-4a68b24a9884"
@@ -186,11 +185,11 @@ Feature: Lobby Discovery
       | 2qva9vyurwbb | f666036d-d9e1-4d70-b0c3-4a68b24a9884 | 3           | true   | 2020-01-02 |
       | 3qva9vyurwbb | f666036d-d9e1-4d70-b0c3-4a68b24a9884 | 5           | true   | 2020-01-01 |
 
-    When "green" requests lobbies with:
+    When "green" requests sorted lobbies with:
       | filter | {}                    |
       | sort   | { "playerCount": -1 } |
       | limit  | 2                     |
-    Then "green" should have received only these lobbies:
+    Then "green" should have received only these lobbies in order:
       | code         | playerCount |
       | 3qva9vyurwbb | 5           |
       | 2qva9vyurwbb | 3           |

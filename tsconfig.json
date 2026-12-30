@@ -22,7 +22,6 @@
     "resolveJsonModule": true,
 
     "forceConsistentCasingInFileNames": true,
-    "downlevelIteration": true,
     "experimentalDecorators": true,
 
     "typeRoots": [

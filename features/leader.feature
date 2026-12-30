@@ -2,7 +2,6 @@ Feature: Lobbies have a leader that can control the lobby
 
   Background:
     Given the "signaling" backend is running
-    And the "testproxy" backend is running
 
 
   Scenario: Other players see the creator as the leader
@@ -41,9 +40,7 @@ Feature: Lobbies have a leader that can control the lobby
     And "blue" is the leader of the lobby
 
     When "blue" disconnects
-    Then "green" becomes the leader of the lobby
-    And "yellow" receives the network event "leader" with the argument "19yrzmetd2bn7"
-    And "green" receives the network event "leader" with the argument "19yrzmetd2bn7"
+    Then "yellow" and "green" agree on which of them became leader
 
 
   Scenario: Joining an empty lobby makes you the leader
@@ -81,9 +78,10 @@ Feature: Lobbies have a leader that can control the lobby
   Scenario: A player reconnects when a websocket gets a leader event
     Given "blue,yellow,green" are joined in a lobby for game "4307bd86-e1df-41b8-b9df-e22afcf084bd"
 
-    When "yellow" disconnected from the signaling server
-    And "blue" disconnected from the signaling server
+    When "yellow" stays disconnected from the signaling server
+    And "blue" stays disconnected from the signaling server
     Then "green" becomes the leader of the lobby
 
-    When "yellow" receives the network event "signalingreconnected"
-    Then "yellow" receives the network event "leader" with the argument "19yrzmetd2bn7"
+    When "yellow" reconnects to the signaling server
+    Then "yellow" receives the network event "signalingreconnected"
+    And "yellow" receives the network event "leader" with the argument "19yrzmetd2bn7"

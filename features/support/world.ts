@@ -4,7 +4,7 @@ import { unlinkSync } from 'fs'
 
 import fetch from 'node-fetch'
 import ws from 'ws'
-import wrtc from '@roamhq/wrtc'
+import { RTCIceCandidate, RTCPeerConnection, RTCSessionDescription } from '@webrtc-node/webrtc'
 
 import { Player } from './types'
 import { PeerConfiguration } from '../../lib/types'
@@ -13,11 +13,9 @@ import { Network } from '../../lib'
 
 ;(global as any).fetch = fetch
 ;(global as any).WebSocket = ws
-;(global as any).RTCPeerConnection = wrtc.RTCPeerConnection
+Object.assign(global, { RTCIceCandidate, RTCPeerConnection, RTCSessionDescription })
 
 process.env.NODE_ENV = 'test'
-
-let anyScenarioFailed = false
 
 interface backend {
   process: ReturnType<typeof spawn>
@@ -90,25 +88,11 @@ BeforeAll(async () => await new Promise(resolve => {
 AfterAll(function () {
   unlinkSync('/tmp/netlib-cucumber-signaling')
   unlinkSync('/tmp/netlib-cucumber-testproxy')
-
-  // node-webrtc seem to always SEGFAULT when the process is killed, this is
-  // a quick workaround to make sure the process is killed neatly.
-  // source: https://github.com/node-webrtc/node-webrtc/issues/636#issuecomment-774171409
-  process.on('beforeExit', (code) => process.exit(code))
-
-  setTimeout(() => {
-    console.log('cucumber did not exit cleanly, forcing exit')
-    process.exit(anyScenarioFailed ? 1 : 0)
-  }, 2000).unref()
 })
 
 Before(function (this: World) {
   this.scenarioRunning = true
 })
-After(function (this: World, { result }) {
+After(function (this: World) {
   this.scenarioRunning = false
-
-  if (result?.status === 'FAILED') {
-    anyScenarioFailed = true
-  }
 })

@@ -31,8 +31,6 @@ export default class Peer {
   private readonly checkStateInterval: ReturnType<typeof setInterval>
   private readonly channels: { [name: string]: RTCDataChannel }
 
-  private readonly testSessionWrapper?: (desc: RTCSessionDescription, config: PeerConfiguration, selfID: string, otherID: string) => Promise<void>
-
   /**
    * @internal
    */
@@ -40,24 +38,13 @@ export default class Peer {
     this.channels = {}
     this.network.log('creating peer')
 
-    this.testSessionWrapper = undefined
-
     this.conn = new RTCPeerConnection(config)
-    if (config.testproxyURL === undefined) { // we dont push candidates in a test setup
-      this.conn.addEventListener('icecandidate', e => {
-        const candidate = e.candidate
-        if (candidate !== null) {
-          signaling.send({
-            type: 'candidate',
-            source: this.network.id,
-            recipient: this.id,
-            candidate
-          })
-        }
+    this.conn.addEventListener('icecandidate', e => {
+      if (e.candidate == null) return
+      void this.sendCandidate(e.candidate).catch(e => {
+        this.network._onSignalingError(new SignalingError('unknown-error', String(e)))
       })
-    } else {
-      this.testSessionWrapper = wrapSessionDescription
-    }
+    })
     this.conn.addEventListener('negotiationneeded', () => {
       this.politenessTimeout = setTimeout(() => {
         void this.handleNegotiationNeeded()
@@ -192,29 +179,46 @@ export default class Peer {
     }
   }
 
+  private async sendCandidate (candidate: RTCIceCandidate): Promise<void> {
+    const proxy = this.config.testproxyURL
+    if (proxy !== undefined) {
+      // The Go proxy and the test peers share a host. Forward only IPv4 UDP
+      // host ports and advertise only the proxy's loopback socket.
+      if (candidate.protocol !== 'udp' || candidate.type !== 'host' || candidate.port == null ||
+          candidate.address == null || !/^\d+\.\d+\.\d+\.\d+$/.test(candidate.address)) return
+      const query = new URLSearchParams({ id: this.network.id + this.id, port: String(candidate.port) })
+      const response = await fetch(proxy + '/create?' + query.toString())
+      const port = Number(await response.text())
+      if (!response.ok || !Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid test proxy port')
+      const fields = candidate.candidate.split(' ')
+      fields[4] = '127.0.0.1'
+      fields[5] = String(port)
+      candidate = new RTCIceCandidate({ ...candidate.toJSON(), candidate: fields.join(' ') })
+    }
+    if (!this.closing) {
+      this.signaling.send({ type: 'candidate', source: this.network.id, recipient: this.id, candidate })
+    }
+  }
+
+  private async sendLocalDescription (): Promise<void> {
+    await this.conn.setLocalDescription()
+    let description = this.conn.localDescription
+    if (description == null || this.closing) return
+    if (this.config.testproxyURL !== undefined) {
+      // Trickle only proxied candidates, even when gathering finished early.
+      const sdp = description.sdp.split('\r\n').filter(line => !line.startsWith('a=candidate:') && line !== 'a=end-of-candidates').join('\r\n')
+      description = new RTCSessionDescription({ type: description.type, sdp })
+    }
+    this.signaling.send({ type: 'description', source: this.network.id, recipient: this.id, description })
+  }
+
   private async handleNegotiationNeeded (): Promise<void> {
     try {
       if (this.closing) {
         return
       }
       this.makingOffer = true
-      if (process.env.NODE_ENV === 'test') {
-        // Running tests with node and the wrtc package causes the
-        // setLocalDescription to fail with undefined as argment.
-        await this.conn.setLocalDescription(await this.conn.createOffer())
-      } else {
-        await this.conn.setLocalDescription()
-      }
-      const description = this.conn.localDescription
-      if (description != null) {
-        await this.testSessionWrapper?.(description, this.config, this.network.id, this.id)
-        this.signaling.send({
-          type: 'description',
-          source: this.network.id,
-          recipient: this.id,
-          description
-        })
-      }
+      await this.sendLocalDescription()
     } catch (e) {
       const error = new SignalingError('unknown-error', e as string)
       this.network._onSignalingError(error)
@@ -290,21 +294,7 @@ export default class Peer {
           }
           await this.drainPendingCandidates()
           if (description.type === 'offer') {
-            if (process.env.NODE_ENV === 'test') {
-              await this.conn.setLocalDescription(await this.conn.createAnswer())
-            } else {
-              await this.conn.setLocalDescription()
-            }
-            const description = this.conn.localDescription
-            if (description != null) {
-              await this.testSessionWrapper?.(description, this.config, this.network.id, this.id)
-              this.signaling.send({
-                type: 'description',
-                source: this.network.id,
-                recipient: this.id,
-                description
-              })
-            }
+            await this.sendLocalDescription()
           }
         }
         break
@@ -328,29 +318,4 @@ export default class Peer {
   toString (): string {
     return `[Peer: ${this.id}]`
   }
-}
-
-async function wrapSessionDescription (desc: RTCSessionDescription, config: PeerConfiguration, selfID: string, otherID: string): Promise<void> {
-  if (config.testproxyURL === undefined) {
-    return
-  }
-
-  let lines = desc.sdp.split('\r\n')
-  lines = lines.filter(l => {
-    return !l.startsWith('a=candidate') || (l.includes('127.0.0.1') && l.includes('udp'))
-  })
-
-  for (let i = 0; i < lines.length; i++) {
-    const l = lines[i]
-    if (l.startsWith('a=candidate') && l.includes('127.0.0.1')) {
-      const orignalPort = l.split('127.0.0.1 ').pop()?.split(' ')[0] // find port
-      if (orignalPort != null) {
-        const resp = await fetch(`${config.testproxyURL}/create?id=${selfID + otherID}&port=${orignalPort}`)
-        const substitudePort = await resp.text()
-        lines[i] = l.replaceAll(` ${orignalPort} `, ` ${substitudePort} `)
-      }
-    }
-  }
-
-  ;(desc as any).sdp = lines.join('\r\n')
 }
